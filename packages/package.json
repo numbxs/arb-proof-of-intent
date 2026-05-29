@@ -1,0 +1,8 @@
+{
+	"dependencies": {
+		"wagmi": "^3.6.16",
+		"viem": "^2.51.3",
+		"@rainbow-me/rainbowkit": "^2.2.11",
+		"@tanstack/react-query": "^5.100.14"
+	}
+}
