@@ -1,6 +1,11 @@
-export const intentBoardAddress =
-  "0x78dDE3176c03357281BF737B7FD98A665fEA3cC0" as const;
+const configuredIntentBoardAddress = import.meta.env.VITE_INTENT_BOARD_ADDRESS;
 
+if (!configuredIntentBoardAddress) {
+  throw new Error("Missing VITE_INTENT_BOARD_ADDRESS");
+}
+
+export const intentBoardAddress =
+  configuredIntentBoardAddress as `0x${string}`;  
 export const intentBoardAbi = [
   {
     type: "function",

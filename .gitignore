@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Frontend builds
+dist/
+.vite/
+
+# Env files
+.env
+.env.local
+.env.*.local
+
+# Foundry
+packages/contracts/cache/
+packages/contracts/out/
+packages/contracts/broadcast/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/

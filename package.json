@@ -1,0 +1,10 @@
+{
+  "name": "arbitrum-proof-of-intent",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "contracts:test": "cd packages/contracts && forge test",
+    "web:dev": "pnpm --dir packages/web dev",
+    "web:build": "pnpm --dir packages/web build"
+  }
+}
