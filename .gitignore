@@ -19,3 +19,6 @@ packages/contracts/broadcast/
 .DS_Store
 .vscode/
 .idea/
+
+# Personal Claude Code preferences
+CLAUDE.local.md

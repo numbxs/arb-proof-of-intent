@@ -11,6 +11,7 @@ import {
 } from "wagmi";
 
 import { intentBoardAbi, intentBoardAddress } from "./lib/intentBoard";
+import { formatAddress, formatTimestamp, isSameAddress } from "./lib/utils";
 
 type Intent = {
   id: number;
@@ -26,18 +27,6 @@ const feeOverrides = {
   maxFeePerGas: parseGwei("0.05"),
   maxPriorityFeePerGas: parseGwei("0.001"),
 } as const;
-
-function isSameAddress(addressA?: string, addressB?: string) {
-  return addressA?.toLowerCase() === addressB?.toLowerCase();
-}
-
-function formatAddress(address: string) {
-  return `${address.slice(0, 6)}...${address.slice(-4)}`;
-}
-
-function formatTimestamp(timestamp: bigint) {
-  return new Date(Number(timestamp) * 1000).toLocaleString();
-}
 
 function App() {
   const { address, isConnected } = useAccount();
