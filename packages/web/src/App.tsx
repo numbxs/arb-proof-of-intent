@@ -1,101 +1,86 @@
-import type { FormEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
-import { parseGwei } from "viem";
+import { useMemo } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import {
-  useAccount,
-  useReadContract,
-  useReadContracts,
-  useWaitForTransactionReceipt,
-  useWriteContract,
-} from "wagmi";
+import { useAccount, useReadContract, useReadContracts } from "wagmi";
 
-import { intentBoardAbi, intentBoardAddress } from "./lib/intentBoard";
-import { formatAddress, formatTimestamp, isSameAddress } from "./lib/utils";
+import { poiBoardAbi, poiBoardAddress } from "./lib/poiBoard";
+import { ClaimableBalance } from "./components/ClaimableBalance";
+import { CommitmentCard } from "./components/CommitmentCard";
+import { CreateCommitmentForm } from "./components/CreateCommitmentForm";
+import { TokenBalance } from "./components/TokenBalance";
 
-type Intent = {
+type Commitment = {
   id: number;
   author: `0x${string}`;
   title: string;
   description: string;
   link: string;
   createdAt: bigint;
-  completed: boolean;
+  deadline: bigint;
+  stake: bigint;
+  totalDonated: bigint;
+  status: number;
 };
-
-const feeOverrides = {
-  maxFeePerGas: parseGwei("0.05"),
-  maxPriorityFeePerGas: parseGwei("0.001"),
-} as const;
 
 function App() {
   const { address, isConnected } = useAccount();
 
-  const [title, setTitle] = useState("Build on Arbitrum");
-  const [description, setDescription] = useState(
-    "Deploy and use my first useful open-source smart contract."
-  );
-  const [link, setLink] = useState("https://github.com/numbxs");
-  const [lastAction, setLastAction] = useState<"create" | "complete" | null>(
-    null
-  );
-
   const {
-    data: intentCount,
-    refetch: refetchIntentCount,
-    isLoading: isReadingCount,
+    data: commitmentCount,
+    refetch: refetchCount,
+    isLoading: isLoadingCount,
   } = useReadContract({
-    address: intentBoardAddress,
-    abi: intentBoardAbi,
-    functionName: "getIntentCount",
+    address: poiBoardAddress,
+    abi: poiBoardAbi,
+    functionName: "getCommitmentCount",
   });
 
-  const intentIds = useMemo(() => {
-    const count = Number(intentCount ?? 0n);
-    return Array.from({ length: count }, (_, index) => BigInt(index));
-  }, [intentCount]);
-
-  const intentContracts = useMemo(
-    () =>
-      intentIds.map(
-        (intentId) =>
-          ({
-            address: intentBoardAddress,
-            abi: intentBoardAbi,
-            functionName: "intents",
-            args: [intentId],
-          }) as const
-      ),
-    [intentIds]
-  );
+  const commitmentContracts = useMemo(() => {
+    const count = Number(commitmentCount ?? 0n);
+    return Array.from({ length: count }, (_, i) => ({
+      address: poiBoardAddress,
+      abi: poiBoardAbi,
+      functionName: "commitments" as const,
+      args: [BigInt(i)] as const,
+    }));
+  }, [commitmentCount]);
 
   const {
-    data: intentResults,
-    refetch: refetchIntents,
-    isLoading: isReadingIntents,
+    data: commitmentResults,
+    refetch: refetchCommitments,
+    isLoading: isLoadingCommitments,
   } = useReadContracts({
-    contracts: intentContracts,
-    query: {
-      enabled: intentContracts.length > 0,
-    },
+    contracts: commitmentContracts,
+    query: { enabled: commitmentContracts.length > 0 },
   });
 
-  const intents = useMemo(() => {
-    if (!intentResults) return [];
+  const commitments = useMemo<Commitment[]>(() => {
+    if (!commitmentResults) return [];
 
-    return intentResults
+    return commitmentResults
       .map((item, index) => {
         if (item.status !== "success") return null;
 
-        const [author, title, description, link, createdAt, completed] =
-          item.result as readonly [
-            `0x${string}`,
-            string,
-            string,
-            string,
-            bigint,
-            boolean,
-          ];
+        const [
+          author,
+          title,
+          description,
+          link,
+          createdAt,
+          deadline,
+          stake,
+          totalDonated,
+          status,
+        ] = item.result as readonly [
+          `0x${string}`,
+          string,
+          string,
+          string,
+          bigint,
+          bigint,
+          bigint,
+          bigint,
+          number,
+        ];
 
         return {
           id: index,
@@ -104,59 +89,22 @@ function App() {
           description,
           link,
           createdAt,
-          completed,
+          deadline,
+          stake,
+          totalDonated,
+          status,
         };
       })
-      .filter((intent): intent is Intent => intent !== null)
+      .filter((c): c is Commitment => c !== null)
       .reverse();
-  }, [intentResults]);
+  }, [commitmentResults]);
 
-  const {
-    writeContract,
-    data: hash,
-    isPending: isWritePending,
-    error: writeError,
-  } = useWriteContract();
-
-  const { isLoading: isConfirming, isSuccess: isConfirmed } =
-    useWaitForTransactionReceipt({
-      hash,
-    });
-
-  useEffect(() => {
-    if (isConfirmed) {
-      refetchIntentCount();
-      refetchIntents();
-    }
-  }, [isConfirmed, refetchIntentCount, refetchIntents]);
-
-  function handleCreateIntent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setLastAction("create");
-
-    writeContract({
-      address: intentBoardAddress,
-      abi: intentBoardAbi,
-      functionName: "createIntent",
-      args: [title, description, link],
-      ...feeOverrides,
-    });
+  function refetchAll() {
+    refetchCount();
+    refetchCommitments();
   }
 
-  function handleCompleteIntent(intentId: number) {
-    setLastAction("complete");
-
-    writeContract({
-      address: intentBoardAddress,
-      abi: intentBoardAbi,
-      functionName: "completeIntent",
-      args: [BigInt(intentId)],
-      ...feeOverrides,
-    });
-  }
-
-  const isBusy = isWritePending || isConfirming;
+  const isLoading = isLoadingCount || isLoadingCommitments;
 
   return (
     <main className="page">
@@ -165,187 +113,69 @@ function App() {
           <p className="eyebrow">Arbitrum Sepolia</p>
           <h1>Proof of Intent Board</h1>
           <p className="subtitle">
-            Create public builder commitments onchain.
+            Make public commitments. Back them with ETH. Earn POI tokens when you deliver.
           </p>
         </div>
 
-        <ConnectButton />
+        <div className="hero-wallet">
+          <ConnectButton />
+          {isConnected && address && <TokenBalance address={address} />}
+        </div>
       </section>
 
+      {isConnected && address && (
+        <ClaimableBalance address={address} onClaimed={refetchAll} />
+      )}
+
       <section className="card">
-        <h2>Contract</h2>
+        <h2>Board</h2>
 
         <p>
-          <strong>Address:</strong>{" "}
+          <strong>Contract:</strong>{" "}
           <a
-            href={`https://sepolia.arbiscan.io/address/${intentBoardAddress}`}
+            href={`https://sepolia.arbiscan.io/address/${poiBoardAddress}`}
             target="_blank"
             rel="noreferrer"
           >
-            {intentBoardAddress}
+            {poiBoardAddress}
           </a>
         </p>
 
         <p>
-          <strong>Connected wallet:</strong>{" "}
-          {isConnected && address ? formatAddress(address) : "Not connected"}
+          <strong>Connected:</strong>{" "}
+          {isConnected && address ? address : "Not connected"}
         </p>
 
         <p>
-          <strong>Total intents:</strong>{" "}
-          {isReadingCount ? "Loading..." : intentCount?.toString() ?? "0"}
+          <strong>Total commitments:</strong>{" "}
+          {isLoadingCount ? "Loading..." : commitmentCount?.toString() ?? "0"}
         </p>
 
-        <button
-          className="secondary"
-          onClick={() => {
-            refetchIntentCount();
-            refetchIntents();
-          }}
-        >
+        <button className="secondary" onClick={refetchAll}>
           Refresh
         </button>
       </section>
 
-      <section className="card">
-        <h2>Create intent</h2>
-
-        <form onSubmit={handleCreateIntent} className="form">
-          <label>
-            Title
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={120}
-              required
-            />
-          </label>
-
-          <label>
-            Description
-            <textarea
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              maxLength={1000}
-              required
-            />
-          </label>
-
-          <label>
-            Link
-            <input
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              placeholder="https://github.com/..."
-            />
-          </label>
-
-          <button type="submit" disabled={!isConnected || isBusy}>
-            {!isConnected
-              ? "Connect wallet first"
-              : isWritePending && lastAction === "create"
-                ? "Waiting for wallet..."
-                : isConfirming && lastAction === "create"
-                  ? "Confirming..."
-                  : "Create intent"}
-          </button>
-        </form>
-
-        {hash && (
-          <p>
-            Transaction:{" "}
-            <a
-              href={`https://sepolia.arbiscan.io/tx/${hash}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {formatAddress(hash)}
-            </a>
-          </p>
-        )}
-
-        {isConfirmed && (
-          <p className="success">
-            Transaction confirmed. The list should update automatically.
-          </p>
-        )}
-
-        {writeError && <p className="error">{writeError.message}</p>}
-      </section>
+      <CreateCommitmentForm onCreated={refetchAll} />
 
       <section className="card">
-        <h2>Intents</h2>
+        <h2>Commitments</h2>
 
-        {isReadingIntents && <p className="muted">Loading intents...</p>}
+        {isLoading && <p className="muted">Loading commitments...</p>}
 
-        {!isReadingIntents && intents.length === 0 && (
-          <p className="empty">No intents yet. Create the first one.</p>
+        {!isLoading && commitments.length === 0 && (
+          <p className="empty">No commitments yet. Create the first one.</p>
         )}
 
         <div className="intent-list">
-          {intents.map((intent) => {
-            const isAuthor = isSameAddress(intent.author, address);
-
-            return (
-              <article key={intent.id} className="intent-card">
-                <div className="intent-header">
-                  <div>
-                    <p className="intent-id">Intent #{intent.id}</p>
-                    <h3>{intent.title}</h3>
-                  </div>
-
-                  <span
-                    className={
-                      intent.completed ? "status completed" : "status open"
-                    }
-                  >
-                    {intent.completed ? "Completed" : "Open"}
-                  </span>
-                </div>
-
-                <p>{intent.description}</p>
-
-                {intent.link && (
-                  <p>
-                    <a href={intent.link} target="_blank" rel="noreferrer">
-                      {intent.link}
-                    </a>
-                  </p>
-                )}
-
-                <p className="meta">
-                  Author:{" "}
-                  <a
-                    href={`https://sepolia.arbiscan.io/address/${intent.author}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {formatAddress(intent.author)}
-                  </a>{" "}
-                  · Created: {formatTimestamp(intent.createdAt)}
-                </p>
-
-                {isAuthor && !intent.completed && (
-                  <button
-                    onClick={() => handleCompleteIntent(intent.id)}
-                    disabled={isBusy}
-                  >
-                    {isWritePending && lastAction === "complete"
-                      ? "Waiting for wallet..."
-                      : isConfirming && lastAction === "complete"
-                        ? "Confirming..."
-                        : "Mark complete"}
-                  </button>
-                )}
-
-                {!isAuthor && !intent.completed && (
-                  <p className="muted">
-                    Only the author can mark this intent complete.
-                  </p>
-                )}
-              </article>
-            );
-          })}
+          {commitments.map((commitment) => (
+            <CommitmentCard
+              key={commitment.id}
+              commitment={commitment}
+              connectedAddress={address}
+              onAction={refetchAll}
+            />
+          ))}
         </div>
       </section>
     </main>

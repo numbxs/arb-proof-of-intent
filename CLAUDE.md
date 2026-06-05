@@ -32,9 +32,12 @@ forge fmt
 
 `packages/web/.env.local` required (not committed):
 ```
-VITE_INTENT_BOARD_ADDRESS=0x78dDE3176c03357281BF737B7FD98A665fEA3cC0
+VITE_POI_BOARD_ADDRESS=0x5b73C5498c1E3b4dbA84de0F1833c4a029d90519
+VITE_POI_TOKEN_ADDRESS=0x7FA9385bE102ac3EAc297483Dd6233D62b3e1496
 VITE_ARBITRUM_SEPOLIA_RPC_URL=https://sepolia-rollup.arbitrum.io/rpc
 ```
+
+Legacy v0.1: `IntentBoard` at `0x78dDE3176c03357281BF737B7FD98A665fEA3cC0` (historical, no longer used by frontend).
 
 ## Non-Obvious Gotchas
 

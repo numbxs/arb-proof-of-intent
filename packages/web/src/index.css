@@ -160,6 +160,59 @@ h1 {
   color: #065f46;
 }
 
+.status.penalized {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.danger {
+  background: #b91c1c;
+}
+
+.hero-wallet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.token-balance {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f46e5;
+}
+
+.claimable-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #fef3c7;
+  border: 1px solid #fbbf24;
+  border-radius: 14px;
+  padding: 14px 18px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.donate-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.donate-form input {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.badge-expired {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
 .meta,
 .muted,
 .empty {
